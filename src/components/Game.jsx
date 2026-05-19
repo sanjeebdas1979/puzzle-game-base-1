@@ -2,15 +2,18 @@ import React, { useState } from 'react';
 import { useMatch3 } from '../hooks/useMatch3';
 import { motion, AnimatePresence } from 'framer-motion';
 import { RefreshCw, Trophy, Calendar, Send, LogOut } from 'lucide-react';
-import { useAccount, useSendTransaction } from 'wagmi';
+import { useAccount } from 'wagmi';
 import { useBaseTransaction } from '../hooks/useBaseTransaction';
-import { appendAttribution, CONTRACT_ADDRESS, GAME_ABI } from '../utils/baseIntegration';
+import { CONTRACT_ADDRESS, GAME_ABI } from '../utils/baseIntegration';
 
 const Game = ({ username, onExit }) => {
   const { grid, score, moves, isProcessing, swap, reset } = useMatch3();
+  const { address } = useAccount();
   const [dragStart, setDragStart] = useState(null);
   const [txLoading, setTxLoading] = useState(false);
   const [level, setLevel] = useState(1);
+  const [txCount, setTxCount] = useState(0);
+  const [uniqueAddresses, setUniqueAddresses] = useState([]);
 
   // Custom hook for attributed transactions
   const { writeWithAttribution } = useBaseTransaction();
@@ -35,21 +38,23 @@ const Game = ({ username, onExit }) => {
     setDragStart(null);
   };
 
+  const handleTransactionSuccess = () => {
+    setTxCount((prev) => prev + 1);
+    if (address && !uniqueAddresses.includes(address)) {
+      setUniqueAddresses((prev) => [...prev, address]);
+    }
+  };
+
   const handleCheckIn = async () => {
     setTxLoading(true);
     try {
-      // Create attribution suffix
-      const data = appendAttribution('0x'); // Minimal data for check-in if using raw tx
-      // For contract call, we'd normally use writeContract, but let's simulate with sendTransaction 
-      // or custom data to show the attribution suffix clearly.
-      
       await writeWithAttribution({
         address: CONTRACT_ADDRESS,
         abi: GAME_ABI,
         functionName: 'checkIn',
         args: [],
       });
-      
+      handleTransactionSuccess();
       alert('Daily Check-in Successful on Base!');
     } catch (e) {
       console.error(e);
@@ -67,6 +72,7 @@ const Game = ({ username, onExit }) => {
         functionName: 'submitScore',
         args: [BigInt(level), BigInt(score)],
       });
+      handleTransactionSuccess();
       alert('Score Submitted to Base!');
     } catch (e) {
       console.error(e);
@@ -121,6 +127,17 @@ const Game = ({ username, onExit }) => {
             </motion.div>
           ))}
         </AnimatePresence>
+      </div>
+
+      <div className="glass-panel stats-row" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '12px', marginBottom: '20px' }}>
+        <div className="stat-item">
+          <div className="stat-label">Total Transacting Users</div>
+          <div className="stat-value">{uniqueAddresses.length}</div>
+        </div>
+        <div className="stat-item">
+          <div className="stat-label">Transactions Sent</div>
+          <div className="stat-value">{txCount}</div>
+        </div>
       </div>
 
       <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
