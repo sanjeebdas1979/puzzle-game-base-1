@@ -81,8 +81,28 @@ const Game = ({ username, onExit }) => {
     setTxLoading(false);
   };
 
+  const progress = Math.min(100, (score % 1000) / 10);
+
   return (
-    <div className="game-container animate-fade-in">
+    <div className="game-container animate-fade-in" role="application" aria-label="Match-3 Game">
+      <header className="game-header glass-panel">
+        <div className="profile-chip">
+          <div className="avatar">{username?.charAt(0)?.toUpperCase() || 'P'}</div>
+          <div className="meta">
+            <div className="name">{username || 'Player'}</div>
+            <div className="sub">Level {level} • {moves} moves</div>
+          </div>
+        </div>
+        <div className="header-actions">
+          <button className="btn btn-secondary" onClick={reset} aria-label="Reset game">
+            <RefreshCw size={18} />
+          </button>
+          <button className="btn btn-secondary" onClick={onExit} aria-label="Exit game">
+            <LogOut size={18} />
+          </button>
+        </div>
+      </header>
+
       <div className="glass-panel score-board">
         <div className="stat-item">
           <div className="stat-label">Level</div>
@@ -100,7 +120,7 @@ const Game = ({ username, onExit }) => {
         </div>
       </div>
 
-      <div className="game-grid glass-panel">
+      <div className="game-grid glass-panel" role="grid" aria-label="Game board">
         <AnimatePresence>
           {grid.map((type, idx) => (
             <motion.div
@@ -122,8 +142,21 @@ const Game = ({ username, onExit }) => {
                 if (dropIdx !== null) handleDrop(parseInt(dropIdx));
               }}
               data-idx={idx}
+              tabIndex={0}
+              role="button"
+              aria-label={`Tile ${idx + 1}, type ${type}`}
             >
-              <div className="tile-inner" />
+              <svg className="tile-art" viewBox="0 0 100 100" aria-hidden="true">
+                <defs>
+                  <radialGradient id={`g-${type}`} cx="30%" cy="30%" r="80%">
+                    <stop offset="0%" stopColor="rgba(255,255,255,0.9)" />
+                    <stop offset="40%" stopColor="rgba(255,255,255,0.25)" />
+                    <stop offset="100%" stopColor="rgba(0,0,0,0.08)" />
+                  </radialGradient>
+                </defs>
+                <circle cx="50" cy="50" r="40" fill={`url(#g-${type})`} />
+                <circle cx="40" cy="38" r="18" fill="rgba(255,255,255,0.35)" />
+              </svg>
             </motion.div>
           ))}
         </AnimatePresence>
@@ -138,6 +171,10 @@ const Game = ({ username, onExit }) => {
           <div className="stat-label">Transactions Sent</div>
           <div className="stat-value">{txCount}</div>
         </div>
+      </div>
+
+      <div className="progress-bar-outer glass-panel" aria-hidden="true">
+        <div className="progress-bar-inner" style={{ width: `${progress}%` }} />
       </div>
 
       <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
